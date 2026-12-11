@@ -1,0 +1,75 @@
+# PixelSquire Coach 🛡️
+
+An AI coaching agent that reviews my week. It connects to my own habit-tracking app
+([PixelSquire](https://pixelsquire-gamma.vercel.app)) through an **MCP server**, reads my goals and
+check-ins, and gives an honest weekly review: what's going well, what's lagging, and what to do tomorrow.
+
+Built with **Python, LangGraph, Gemini and the Model Context Protocol (MCP)**. The coach answers in Turkish; the sample below is translated.
+
+```
+🔧 Tool called: get_weekly_history
+
+🤖 Coach:
+Career block 6/7, Vagabond reading 6/7 and workouts 5/7 — strong momentum this week.
+
+Lagging: English practice 1/7, and job applications are at 3 of 15 units.
+
+Tomorrow: do the full 15 + 15 minutes of English and hit all 3 applications.
+```
+
+## How it works
+
+```
+ user question ──► LangGraph ReAct agent (Gemini)
+                        │  decides to call a tool
+                        ▼
+                  MCP client (stdio)
+                        │
+                        ▼
+              PixelSquire MCP server (TypeScript)
+                        │  authenticated HTTP
+                        ▼
+        Next.js API on Vercel ──► PostgreSQL (Neon, Prisma)
+```
+
+1. The agent receives a question ("How did this week go?").
+2. It calls the `get_weekly_history` tool exposed by the PixelSquire MCP server.
+3. The server calls a REST endpoint I wrote (`/api/v1/goals/history`) that returns the last 7 days
+   per goal: done days, tracked days, daily target and completed units.
+4. The agent evaluates the data against rules in its system prompt and writes the review.
+
+## Design decisions
+
+- **Least privilege.** The MCP server also exposes write tools (`create_goals`, `checkin_goal`,
+  `delete_goal`), but the agent is only given read-only tools. A coach that reviews my week has no
+  reason to change my data — and read-only tools make retries safe.
+- **Context engineering over model size.** The first version wrongly flagged a goal added *today*
+  as "lagging" (1/7). The fix wasn't a bigger model but better data: the endpoint now returns
+  `createdDate` and `trackedDays`, so the agent compares done days to days actually tracked.
+- **Measuring quantity, not just yes/no.** "Apply to 3 jobs a day" couldn't be evaluated from a
+  boolean check-in. I added `Goal.target` and `Checkin.amount` (Prisma migration, upsert-based
+  increment/decrement, XP only up to the target) so the agent can say "3 of 15 units".
+- **Concrete prompts for small models.** `gemini-flash-lite` ignored an abstract rule
+  ("never lower the user's targets") and kept suggesting "just one application". Rewriting the
+  rule with forbidden phrases and right/wrong examples fixed it on the same model.
+- **Model fallback.** If `gemini-flash-latest` is overloaded (503), the agent falls back to
+  `gemini-flash-lite-latest` instead of crashing.
+
+## Run it
+
+Requires Python 3.12+, Node.js and a built PixelSquire MCP server.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+cp .env.example .env            # then fill in the keys
+python ajan.py
+```
+
+## Roadmap
+
+- [ ] Interactive chat loop instead of a single question
+- [ ] Write tools behind a human-approval step (e.g. the agent proposes new goals, I confirm)
+- [ ] Migrate to `langchain.agents.create_agent` (LangGraph 1.0)
+- [ ] Evaluation set: fixed weekly data → check the review follows the rules
