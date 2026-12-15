@@ -23,20 +23,20 @@ Tomorrow: do the full 15 + 15 minutes of English and hit all 3 applications.
  user question ──► LangGraph ReAct agent (Gemini)
                         │  decides to call a tool
                         ▼
-                  MCP client (stdio)
+          MCP client (Streamable HTTP, bearer token)
                         │
                         ▼
-              PixelSquire MCP server (TypeScript)
-                        │  authenticated HTTP
+   PixelSquire remote MCP server (Next.js route on Vercel, /api/mcp)
+                        │  shared business logic (lib/goals, unit-tested)
                         ▼
-        Next.js API on Vercel ──► PostgreSQL (Neon, Prisma)
+              PostgreSQL (Neon, Prisma)
 ```
 
 1. The agent receives a question ("How did this week go?").
-2. It calls the `get_weekly_history` tool exposed by the PixelSquire MCP server.
-3. The server calls a REST endpoint I wrote (`/api/v1/goals/history`) that returns the last 7 days
-   per goal: done days, tracked days, daily target and completed units.
-4. The agent evaluates the data against rules in its system prompt and writes the review.
+2. It loads the review rules from the server's `weekly_review` MCP prompt.
+3. It calls the `get_weekly_history` tool, which returns the last 7 days per goal: done days,
+   tracked days, target (daily or weekly), completed units and check-in notes.
+4. The agent evaluates the data against those rules and writes the review.
 
 ## Design decisions
 
@@ -52,12 +52,17 @@ Tomorrow: do the full 15 + 15 minutes of English and hit all 3 applications.
 - **Concrete prompts for small models.** `gemini-flash-lite` ignored an abstract rule
   ("never lower the user's targets") and kept suggesting "just one application". Rewriting the
   rule with forbidden phrases and right/wrong examples fixed it on the same model.
+- **One source of truth for the rules.** The review rules used to live in this script. They now
+  live on the server as an MCP prompt, so this agent and Claude (via a custom connector) apply the
+  same rules.
+- **Remote instead of local MCP.** The agent connects to the server over Streamable HTTP with a
+  per-device token instead of spawning a local Node process — no build step, works from anywhere.
 - **Model fallback.** If `gemini-flash-latest` is overloaded (503), the agent falls back to
   `gemini-flash-lite-latest` instead of crashing.
 
 ## Run it
 
-Requires Python 3.12+, Node.js and a built PixelSquire MCP server.
+Requires Python 3.12+ and a PixelSquire device token.
 
 ```bash
 python -m venv .venv
