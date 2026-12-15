@@ -52,9 +52,13 @@ async def main():
 
     for model_adi in MODELLER:
         try:
-            llm = ChatGoogleGenerativeAI(model=model_adi, max_retries=2)
+            print(f"⏳ {model_adi} deneniyor...")
+            llm = ChatGoogleGenerativeAI(model=model_adi, max_retries=2, timeout=60)
             ajan = create_react_agent(llm, araclar, prompt=sistem_promptu)
-            sonuc = await ajan.ainvoke({"messages": [("user", soru)]})
+            # Tüm ajan turu için üst sınır: model ya da araç takılırsa sıradaki modele geç
+            sonuc = await asyncio.wait_for(
+                ajan.ainvoke({"messages": [("user", soru)]}), timeout=180
+            )
             print(f"✅ Kullanılan model: {model_adi}")
             break
         except MODEL_HATALARI as e:
