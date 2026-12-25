@@ -41,6 +41,18 @@ def test_baska_gorevin_sayisini_yakalar():
     assert len(sayi_hatalari("İngilizcede 6/7 ile harikasın.")) == 1
 
 
+def test_yer_degistirmis_sayilari_yakalar():
+    assert len(sayi_hatalari("İngilizcede 6/7, Kariyer bloğunda 1/7 yaptın.")) == 2
+    assert len(sayi_hatalari("İngilizcede 6/7 ve Kariyer bloğunda 1/7 yaptın.")) == 2
+
+
+def test_tek_cumlede_dogru_sayilara_dokunmaz():
+    assert sayi_hatalari("Kariyer bloğunda 6/7, İngilizcede ise 1/7 yaptın.") == []
+    assert sayi_hatalari("6/7 ile Kariyer bloğu, 1/7 ile İngilizce.") == []
+    assert sayi_hatalari("İngilizce ve başvurularda 1/7 ve 3/15 ile geridesin.") == []
+    assert sayi_hatalari("Başvurularda 2/5 gün, 3/15 birim yaptın (%20).") == []
+
+
 def test_uydurma_yuzdeyi_yakalar():
     assert len(sayi_hatalari("Başvurularda %60 seviyesindesin.")) == 1
     assert len(sayi_hatalari("Başvurularda yüzde 60 seviyesindesin.")) == 1
@@ -57,5 +69,5 @@ def test_konustugumuz_ornek():
         "Harikasın! Kariyer bloğu 6/7. İngilizcede 4/7 ile iyi gidiyorsun. "
         "Yürüyüşte geride kaldın. Yarın daha çok çalış."
     )
-    assert sayi_hatalari(cevap) == ["4/7 veride yok: İngilizcede 4/7 ile iyi gidiyorsun."]
+    assert sayi_hatalari(cevap) == ["4/7 uyuşmuyor: İngilizcede 4/7 ile iyi gidiyorsun."]
     assert soylenmeyen_aksayanlar(cevap, GOREVLER, ANAHTARLAR) == ["Günde 3 başvuru"]

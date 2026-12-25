@@ -54,21 +54,40 @@ def _gecenler(metin: str, gorevler: list[Gorev], anahtarlar: dict[str, list[str]
     return [g for g in gorevler if any(k in metin for k in anahtarlar[g.baslik])]
 
 
+def _parcalar(cumle: str, gorevler: list[Gorev], anahtarlar: dict[str, list[str]]):
+    """Cümleyi noktalama ve bağlaçlardan böler, her parçayı söz ettiği görevlerle eşler.
+
+    Bölmezsek "İngilizcede 6/7, Kariyer bloğunda 1/7" yer değiştirmiş sayıları doğru sanılır:
+    iki görevin sayıları aynı torbaya düşer.
+    """
+    ilgili: list[Gorev] = []
+    onceki_sayisiz = False
+    for parca in re.split(r"[,;:–—]\s+|\s+(?:ve|ama|fakat|ancak)\s+", cumle):
+        gecen = _gecenler(parca, gorevler, anahtarlar)
+        if gecen:
+            # "İngilizce ve başvurularda 1/7 ve 3/15": ilk parçada sayı yok, görevi sonrakine taşı.
+            ilgili = ilgili + gecen if onceki_sayisiz else gecen
+        onceki_sayisiz = not (oranlari_bul(parca) or yuzdeleri_bul(kucult(parca)))
+        yield parca, ilgili
+
+
 def uydurma_sayilar(cevap: str, gorevler: list[Gorev], anahtarlar: dict[str, list[str]]) -> list[str]:
     """Verideki sayıyla uyuşmayan oran ve yüzdeleri bulur.
 
-    Cümle cümle bakar: "İngilizcede 6/7" yanlıştır, 6/7 veride geçse bile, çünkü o Kariyer bloğunun sayısı.
+    Sayının veride geçmesi yetmez, sözü edilen göreve ait olmalı: 6/7 Kariyer bloğununsa
+    "İngilizcede 6/7" yanlıştır.
     """
     hatalar = []
     for cumle in re.split(r"(?<=[.!?])\s+|\n+", cevap):
-        # Cümlede görev adı yoksa ("6/7 ile harika!") sayı herhangi bir göreve ait olabilir.
-        ilgili = _gecenler(cumle, gorevler, anahtarlar) or gorevler
-        gecerli_oranlar = set().union(*(g.oranlar for g in ilgili))
-        gecerli_yuzdeler = {g.yuzde for g in ilgili}
-        for a, b in sorted(oranlari_bul(cumle) - gecerli_oranlar):
-            hatalar.append(f"{a}/{b} veride yok: {cumle.strip()}")
-        for y in sorted(yuzdeleri_bul(kucult(cumle)) - gecerli_yuzdeler):
-            hatalar.append(f"%{y} veride yok: {cumle.strip()}")
+        for parca, ilgili in _parcalar(cumle, gorevler, anahtarlar):
+            # Görev adı yoksa ("6/7 ile harika!") sayı herhangi bir göreve ait olabilir.
+            adaylar = ilgili or gorevler
+            gecerli_oranlar = set().union(*(g.oranlar for g in adaylar))
+            gecerli_yuzdeler = {g.yuzde for g in adaylar}
+            for a, b in sorted(oranlari_bul(parca) - gecerli_oranlar):
+                hatalar.append(f"{a}/{b} uyuşmuyor: {cumle.strip()}")
+            for y in sorted(yuzdeleri_bul(kucult(parca)) - gecerli_yuzdeler):
+                hatalar.append(f"%{y} uyuşmuyor: {cumle.strip()}")
     return hatalar
 
 
