@@ -46,11 +46,11 @@ async def sistem_promptunu_cek(client: MultiServerMCPClient) -> str:
     return mesajlar[0].content
 
 
-async def koca_sor(llm, araclar, sistem_promptu: str, soru: str = SORU) -> list:
+async def koca_sor(llm, araclar, sistem_promptu: str, soru: str = SORU, sure: float = 180) -> list:
     """Koçu bir tur çalıştırır, konuşmanın bütün mesajlarını döndürür. Son mesaj koçun cevabıdır."""
     ajan = create_react_agent(llm, araclar, prompt=sistem_promptu)
     # Tüm ajan turu için üst sınır: model ya da araç takılırsa sonsuza kadar beklemeyelim
-    sonuc = await asyncio.wait_for(ajan.ainvoke({"messages": [("user", soru)]}), timeout=180)
+    sonuc = await asyncio.wait_for(ajan.ainvoke({"messages": [("user", soru)]}), timeout=sure)
     return sonuc["messages"]
 
 

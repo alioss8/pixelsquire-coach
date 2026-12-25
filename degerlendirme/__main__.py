@@ -6,6 +6,7 @@ aynı soru birkaç kez sorulur; tek bir doğru cevap şans olabilir.
 import argparse
 import asyncio
 import json
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -27,6 +28,8 @@ from degerlendirme.kontroller import (
 )
 from degerlendirme.ornek_hafta import ANAHTARLAR, HAFTA
 
+# Koç 3 dakika bekleyebilir, ama burada art arda soruyoruz: takılan soruyu çabuk geçelim.
+SORU_SURESI = 60
 SONUCLAR = Path(__file__).parent / "sonuclar"
 GOREVLER = haftayi_oku(HAFTA)
 
@@ -53,17 +56,21 @@ def temiz(puan: dict) -> bool:
 async def degerlendir(llm, sistem_promptu: str, tekrar: int) -> list[dict]:
     sonuclar = []
     for i in range(1, tekrar + 1):
+        print(f"[{i}/{tekrar}] soruluyor... ", end="", flush=True)
+        basla = time.monotonic()
         try:
-            mesajlar = await koca_sor(llm, [get_weekly_history], sistem_promptu)
+            mesajlar = await koca_sor(
+                llm, [get_weekly_history], sistem_promptu, sure=SORU_SURESI
+            )
         except MODEL_HATALARI as e:
             # Cevap gelmemesi kalite sorunu değil. Ayrı sayıyoruz ki oranı bozmasın.
-            print(f"[{i}/{tekrar}] ⚠️ cevap alınamadı ({type(e).__name__})")
+            print(f"⚠️ cevap alınamadı ({type(e).__name__}, {time.monotonic() - basla:.0f} sn)")
             sonuclar.append({"hata": type(e).__name__})
             continue
 
         cevap = mesajlar[-1].text
         puan = puanla(cevap, cagrilan_araclar(mesajlar))
-        print(f"[{i}/{tekrar}] {'✅ temiz' if temiz(puan) else '❌ sorun var'}")
+        print(f"{'✅ temiz' if temiz(puan) else '❌ sorun var'} ({time.monotonic() - basla:.0f} sn)")
         if puan["arac_cagirmadi"]:
             print("    veriye hiç bakmadan cevap verdi")
         for h in puan["uydurma_sayi"]:

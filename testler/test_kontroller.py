@@ -53,6 +53,25 @@ def test_tek_cumlede_dogru_sayilara_dokunmaz():
     assert sayi_hatalari("Başvurularda 2/5 gün, 3/15 birim yaptın (%20).") == []
 
 
+def test_yaziyla_soylenen_orani_da_gorur():
+    # Gerçek Gemini cevaplarında "6/7" neredeyse hiç geçmiyor, oran hep böyle yazılıyor.
+    assert len(sayi_hatalari("Kariyer bloğunu 7 günde 2 kez yaptın.")) == 1
+    assert len(sayi_hatalari("İngilizce 7 günde yalnızca 5 kez yapıldı.")) == 1
+    assert len(sayi_hatalari("Başvuruda 15 birimden 9 birim yaptın.")) == 1
+
+
+def test_gercek_cevaplar_gecer():
+    # gemini-flash-lite-latest, 25 Aralık 2026
+    cevap = (
+        "Bu hafta kariyer bloğunu 7 günde 6 kez güncelleyerek harika bir istikrar yakaladın (%86).\n\n"
+        "İngilizce 7 günde yalnızca 1 gün yapıldı (%14) ve günlük 3 başvuru hedefinde 5 günde 2 gün "
+        "ile 15 birimden 3'ündesin (%20).\n\n"
+        "Yarın sabah ilk iş günde 3 başvuruyu eksiksiz tamamla ve ardından 15 dakika İngilizce çalış."
+    )
+    assert sayi_hatalari(cevap) == []
+    assert soylenmeyen_aksayanlar(cevap, GOREVLER, ANAHTARLAR) == []
+
+
 def test_uydurma_yuzdeyi_yakalar():
     assert len(sayi_hatalari("Başvurularda %60 seviyesindesin.")) == 1
     assert len(sayi_hatalari("Başvurularda yüzde 60 seviyesindesin.")) == 1

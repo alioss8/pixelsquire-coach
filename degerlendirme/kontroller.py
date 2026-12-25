@@ -5,7 +5,10 @@ from dataclasses import dataclass
 # "Başlık (DAILY, eklendi: ...): ilerleme [etiket] — günler"
 SATIR = re.compile(r"^(?P<baslik>.+) \((?:DAILY|WEEKLY|ONCE), eklendi: [\d-]+\): (?P<ilerleme>.*?) \[(?P<etiket>[^\]]+)\] — ")
 ORAN = re.compile(r"(\d+)\s*/\s*(\d+)")
-BIRIMIN = re.compile(r"(\d+) (?:birimin|günün) (\d+)")  # "15 birimin 3'ündesin" = 3/15
+# Koç oranı çoğu zaman yazıyla söylüyor: "7 günde yalnızca 1 kez" = 1/7, "15 birimden 3'ündesin" = 3/15
+YAZIYLA = re.compile(
+    r"(\d+) (?:günde|günün|günden|birimde|birimin|birimden) (?:(?:yalnızca|sadece|toplam|toplamda|ancak) )?(\d+)"
+)
 YUZDE = re.compile(r"%\s*(\d+)|yüzde (\d+)")
 
 
@@ -24,7 +27,7 @@ def kucult(metin: str) -> str:
 
 def oranlari_bul(metin: str) -> set[tuple[int, int]]:
     oranlar = {(int(a), int(b)) for a, b in ORAN.findall(metin)}
-    return oranlar | {(int(a), int(b)) for b, a in BIRIMIN.findall(metin)}
+    return oranlar | {(int(a), int(b)) for b, a in YAZIYLA.findall(metin)}
 
 
 def yuzdeleri_bul(metin: str) -> set[int]:
