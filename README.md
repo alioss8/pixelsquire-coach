@@ -72,9 +72,21 @@ cp .env.example .env            # then fill in the keys
 python ajan.py
 ```
 
+## Evaluate it
+
+```bash
+python -m degerlendirme --tekrar 5
+```
+
+Runs the real model and the real rules against a fixed, made-up week, several times because the
+model writes a different answer each time. Plain code then checks each answer: did it look at the
+data, are all numbers correct for the goal they are about, did it skip a lagging goal? Full answers
+are saved to `degerlendirme/sonuclar/` (not committed).
+
 ## Roadmap
 
 - [ ] Interactive chat loop instead of a single question
 - [ ] Write tools behind a human-approval step (e.g. the agent proposes new goals, I confirm)
 - [ ] Migrate to `langchain.agents.create_agent` (LangGraph 1.0)
-- [ ] Evaluation set: fixed weekly data → check the review follows the rules
+- [x] Evaluation set: fixed weekly data → check the numbers and skipped goals
+- [ ] Model as judge: is the advice concrete, is a goal added today left alone?
