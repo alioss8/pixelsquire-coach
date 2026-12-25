@@ -12,10 +12,9 @@ from langgraph.prebuilt import create_react_agent
 
 load_dotenv()
 
-PIXELSQUIRE_URL = os.environ["PIXELSQUIRE_URL"].rstrip("/")
-
 # En az yetki ilkesi: sunucuda yazma araçları da var, ama bu ajan sadece okuyabilir
 IZINLI_ARACLAR = {"list_goals", "get_weekly_history"}
+SORU = "Bu hafta nasıl geçti?"
 MODELLER = ["gemini-flash-latest", "gemini-flash-lite-latest"]
 
 # Sadece modelden kaynaklı hatalarda yedek modele geç (503, kota, ağ).
@@ -28,37 +27,51 @@ MODEL_HATALARI = (
 )
 
 
-async def main():
-    client = MultiServerMCPClient(
+def mcp_istemcisi() -> MultiServerMCPClient:
+    return MultiServerMCPClient(
         {
             "pixelsquire": {
                 "transport": "streamable_http",
-                "url": f"{PIXELSQUIRE_URL}/api/mcp",
+                "url": f"{os.environ['PIXELSQUIRE_URL'].rstrip('/')}/api/mcp",
                 # Cihaz token'ı: PWA'daki "token" çerezi (deviceId.secret)
                 "headers": {"Authorization": f"Bearer {os.environ['PIXELSQUIRE_TOKEN']}"},
             }
         }
     )
 
-    tum_araclar = await client.get_tools()
-    araclar = [t for t in tum_araclar if t.name in IZINLI_ARACLAR]
-    print("Ajanın araçları:", [t.name for t in araclar])
 
+async def sistem_promptunu_cek(client: MultiServerMCPClient) -> str:
     # Değerlendirme kuralları sunucuda tek yerde duruyor; buradan çekiyoruz
-    prompt_mesajlari = await client.get_prompt("pixelsquire", "weekly_review")
-    sistem_promptu = prompt_mesajlari[0].content
+    mesajlar = await client.get_prompt("pixelsquire", "weekly_review")
+    return mesajlar[0].content
 
-    soru = "Bu hafta nasıl geçti?"
+
+async def koca_sor(llm, araclar, sistem_promptu: str, soru: str = SORU) -> list:
+    """Koçu bir tur çalıştırır, konuşmanın bütün mesajlarını döndürür. Son mesaj koçun cevabıdır."""
+    ajan = create_react_agent(llm, araclar, prompt=sistem_promptu)
+    # Tüm ajan turu için üst sınır: model ya da araç takılırsa sonsuza kadar beklemeyelim
+    sonuc = await asyncio.wait_for(ajan.ainvoke({"messages": [("user", soru)]}), timeout=180)
+    return sonuc["messages"]
+
+
+def modeli_ac(model_adi: str) -> ChatGoogleGenerativeAI:
+    return ChatGoogleGenerativeAI(model=model_adi, max_retries=2, timeout=60)
+
+
+def cagrilan_araclar(mesajlar: list) -> list[str]:
+    return [c["name"] for m in mesajlar for c in getattr(m, "tool_calls", None) or []]
+
+
+async def main():
+    client = mcp_istemcisi()
+    araclar = [t for t in await client.get_tools() if t.name in IZINLI_ARACLAR]
+    print("Ajanın araçları:", [t.name for t in araclar])
+    sistem_promptu = await sistem_promptunu_cek(client)
 
     for model_adi in MODELLER:
         try:
             print(f"⏳ {model_adi} deneniyor...")
-            llm = ChatGoogleGenerativeAI(model=model_adi, max_retries=2, timeout=60)
-            ajan = create_react_agent(llm, araclar, prompt=sistem_promptu)
-            # Tüm ajan turu için üst sınır: model ya da araç takılırsa sıradaki modele geç
-            sonuc = await asyncio.wait_for(
-                ajan.ainvoke({"messages": [("user", soru)]}), timeout=180
-            )
+            mesajlar = await koca_sor(modeli_ac(model_adi), araclar, sistem_promptu)
             print(f"✅ Kullanılan model: {model_adi}")
             break
         except MODEL_HATALARI as e:
@@ -67,11 +80,11 @@ async def main():
         raise RuntimeError("Hiçbir model cevap vermedi")
 
     # Ajanın adım adım ne yaptığını göster
-    for mesaj in sonuc["messages"]:
-        for cagri in getattr(mesaj, "tool_calls", None) or []:
-            print(f"\n🔧 Araç çağrıldı: {cagri['name']}")
+    for ad in cagrilan_araclar(mesajlar):
+        print(f"\n🔧 Araç çağrıldı: {ad}")
 
-    print("\n🤖 Koç:\n" + sonuc["messages"][-1].text)
+    print("\n🤖 Koç:\n" + mesajlar[-1].text)
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
