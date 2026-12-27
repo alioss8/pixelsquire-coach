@@ -109,6 +109,9 @@ is told to repeat what a note says without interpreting it, and to say so when t
 python -m hafiza.koc "hangi şirket bana iş teklifi gönderdi?"
 ```
 
+`python -m hafiza.sinav` asks the coach all 16 questions and checks each answer with plain code: did it
+name the right note, did it make something up when the notes have no answer, did it miss one that is there?
+
 ## Roadmap
 
 - [ ] Interactive chat loop instead of a single question
