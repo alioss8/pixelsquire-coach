@@ -103,13 +103,14 @@ then shows what each score threshold would keep and what it would let through.
 
 On this small set no threshold separates the two groups: questions about job hunting that the notes do
 not answer score as high as real matches. So the threshold (0.68) is only a coarse filter, and the coach
-is told to repeat what a note says without interpreting it, and to say so when the answer is not there:
+may read a note only without changing its meaning: the same thing in other words is an answer, a new fact is
+not. If the answer is not there, it has to say so:
 
 ```bash
 python -m hafiza.koc "hangi şirket bana iş teklifi gönderdi?"
 ```
 
-`python -m hafiza.sinav` asks the coach all 16 questions and checks each answer with plain code: did it
+`python -m hafiza.sinav` asks the coach all sample questions and checks each answer with plain code: did it
 name the right note, did it make something up when the notes have no answer, did it miss one that is there?
 
 ## Roadmap
