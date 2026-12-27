@@ -2,13 +2,12 @@
 
 "Bu puanın altındaysa notlarda yok de" kuralındaki puanı (eşiği) seçmek için ölçüm.
 """
-import os
 from dataclasses import dataclass
 
 from dotenv import load_dotenv
 from google import genai
 
-from hafiza.arama import en_yakinlar, not_metni, soru_metni, vektorlere_cevir
+from hafiza.arama import en_yakinlar, gemini_ac, not_metni, soru_metni, vektorlere_cevir
 from hafiza.ornek_notlar import NOTLAR
 from hafiza.ornek_sorular import CEVABI_OLAN, CEVABI_OLMAYAN
 
@@ -47,7 +46,7 @@ def olc(client: genai.Client) -> list[Sonuc]:
 
 def main():
     load_dotenv()
-    sonuclar = olc(genai.Client(api_key=os.environ["GOOGLE_API_KEY"]))
+    sonuclar = olc(gemini_ac())
 
     print("Birinci sıradaki notun puanı, yüksekten düşüğe:\n")
     for s in sorted(sonuclar, key=lambda s: s.puan, reverse=True):
