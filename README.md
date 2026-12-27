@@ -101,11 +101,19 @@ Meaning search always returns its closest notes, even when none of them holds th
 that trusts them can make things up. This runs 8 questions with an answer in the notes and 8 without,
 then shows what each score threshold would keep and what it would let through.
 
+On this small set no threshold separates the two groups: questions about job hunting that the notes do
+not answer score as high as real matches. So the threshold (0.68) is only a coarse filter, and the coach
+is told to repeat what a note says without interpreting it, and to say so when the answer is not there:
+
+```bash
+python -m hafiza.koc "hangi şirket bana iş teklifi gönderdi?"
+```
+
 ## Roadmap
 
 - [ ] Interactive chat loop instead of a single question
 - [ ] Write tools behind a human-approval step (e.g. the agent proposes new goals, I confirm)
 - [ ] Migrate to `langchain.agents.create_agent` (LangGraph 1.0)
 - [x] Evaluation set: fixed weekly data → check the numbers and skipped goals
-- [ ] Memory: search notes by meaning (works on sample notes) → give the results to the coach → measure it
+- [ ] Memory: search notes by meaning → give the results to the coach (both work on sample notes) → measure the answers
 - [ ] Model as judge: is the advice concrete, is a goal added today left alone?
