@@ -4,7 +4,17 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from hafiza import sinav
-from hafiza.sinav import BOS, DOGRU, GELMEDI, KACIRMA, UYDURMA, YANLIS_NOT, ozet, puanla, sinav_yap
+from hafiza.sinav import (
+    BOS,
+    DOGRU,
+    GELMEDI,
+    KACIRMA,
+    UYDURMA,
+    YANLIS_NOT,
+    ozet,
+    puanla,
+    sinav_yap,
+)
 
 MAVI_BULUT = 1
 
