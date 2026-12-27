@@ -1,9 +1,10 @@
 import asyncio
 
 import pytest
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 
 from hafiza import sinav
+from hafiza.ornek_notlar import NOTLAR
 from hafiza.sinav import (
     BOS,
     DOGRU,
@@ -11,6 +12,7 @@ from hafiza.sinav import (
     KACIRMA,
     UYDURMA,
     YANLIS_NOT,
+    arama_notu,
     ozet,
     puanla,
     sinav_yap,
@@ -51,3 +53,12 @@ def test_gelmeyen_cevap_orani_bozmaz(monkeypatch):
     sayac = asyncio.run(sinav_yap(None, None, {"a?": None, "b?": None}, sure=1, bekle=0))
     assert sayac == {GELMEDI: 1, DOGRU: 1}
     assert ozet(sayac).splitlines() == ["Doğru: 1/1", f"{GELMEDI}: 1"]
+
+
+def test_hatanin_aramada_mi_kocta_mi_oldugunu_soyler():
+    def gelen(*notlar):
+        return [ToolMessage("\n".join(f"- {n}" for n in notlar), tool_call_id="1"), AIMessage("...")]
+
+    assert arama_notu(gelen(NOTLAR[0], NOTLAR[MAVI_BULUT]), MAVI_BULUT) == ""
+    assert "arama doğru notu getirmedi" in arama_notu(gelen(NOTLAR[0]), MAVI_BULUT)
+    assert "notlara bakmadı" in arama_notu([AIMessage("...")], None)

@@ -24,3 +24,20 @@ CEVABI_OLMAYAN = [
     "hangi şirketin merkezi yurt dışında?",
     "hangi ilan Java bilen birini arıyordu?",
 ]
+
+# Kuralı ilk 16 soruya bakarak düzelttik, yani onlarda iyi çıkması ezber olabilir.
+# Bunlar kural değiştikten sonra eklendi: kural yeni sorularda da tutuyor mu?
+YENI_CEVABI_OLAN = {
+    "yabancı dil yüzünden nerede tıkandım?": 0,
+    "özgeçmişimi içeride ilgili birime yönlendiren şirket hangisi?": 2,
+    "para konusunu açıp sonra sessizliğe gömülen şirket hangisi?": 5,
+    "hangi iş için şehir değiştirmem lazım?": 7,
+}
+
+# Notlarda konusu geçen ama cevabı yazmayan tuzaklar
+YENI_CEVABI_OLMAYAN = [
+    "hangi şirketle sözleşme imzaladım?",
+    "Yelken AI ne kadar maaş teklif etti?",
+    "Mavi Bulut'ta benimle kim görüştü?",
+    "Atlas Fintek ile ikinci görüşmem hangi gün?",
+]
