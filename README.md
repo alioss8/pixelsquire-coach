@@ -83,10 +83,21 @@ model writes a different answer each time. Plain code then checks each answer: d
 data, are all numbers correct for the goal they are about, did it skip a lagging goal? Full answers
 are saved to `degerlendirme/sonuclar/` (not committed).
 
+## Memory (in progress)
+
+```bash
+python -m hafiza "deneyim yüzünden nereden red yedim?"
+```
+
+First step of RAG: finds notes by meaning instead of shared words, and prints a plain word search next
+to it for comparison. It only uses made-up notes. Real notes contain names and salary expectations, and
+Google's terms say not to send personal information to the free Gemini tier.
+
 ## Roadmap
 
 - [ ] Interactive chat loop instead of a single question
 - [ ] Write tools behind a human-approval step (e.g. the agent proposes new goals, I confirm)
 - [ ] Migrate to `langchain.agents.create_agent` (LangGraph 1.0)
 - [x] Evaluation set: fixed weekly data → check the numbers and skipped goals
+- [ ] Memory: search notes by meaning (works on sample notes) → give the results to the coach → measure it
 - [ ] Model as judge: is the advice concrete, is a goal added today left alone?
