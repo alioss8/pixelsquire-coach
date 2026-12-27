@@ -5,14 +5,13 @@ uydurma notlar gerçek haftayla karışmasın.
 """
 import argparse
 import asyncio
-import os
 
 from dotenv import load_dotenv
-from google import genai
 from langchain_core.messages import ToolMessage
 
-from ajan import MODEL_HATALARI, MODELLER, koca_sor, modeli_ac
+from ajan import MODEL_HATALARI, MODELLER, yedekli_sor
 from hafiza.arac import hafiza_araci
+from hafiza.arama import gemini_ac
 from hafiza.ornek_notlar import NOTLAR
 
 KURALLAR = """Kullanıcının iş başvurusu notlarına bakarak sorularını cevaplayan bir koçsun. Türkçe ve kısa yaz.
@@ -31,20 +30,18 @@ Doğru: "Notlarında işe alındığın yazmıyor."
 async def main():
     secenekler = argparse.ArgumentParser(prog="python -m hafiza.koc")
     secenekler.add_argument("soru")
-    soru = secenekler.parse_args().soru
+    secenekler.add_argument("--sure", type=float, default=30, help="model başına en fazla kaç saniye")
+    secenekler.add_argument("--model", help=f"sadece bu modeli dene, örn. {MODELLER[-1]}")
+    girdi = secenekler.parse_args()
 
     load_dotenv()
-    arac = hafiza_araci(genai.Client(api_key=os.environ["GOOGLE_API_KEY"]), NOTLAR)
+    try:
+        arac = hafiza_araci(gemini_ac(), NOTLAR)
+    except MODEL_HATALARI as e:
+        raise SystemExit(f"Notlar aranamadı ({type(e).__name__}). Biraz bekleyip tekrar dene.") from e
 
-    for model_adi in MODELLER:
-        try:
-            print(f"⏳ {model_adi} deneniyor...")
-            mesajlar = await koca_sor(modeli_ac(model_adi), [arac], KURALLAR, soru)
-            break
-        except MODEL_HATALARI as e:
-            print(f"⚠️ {model_adi} başarısız ({type(e).__name__}), sıradakine geçiliyor...")
-    else:
-        raise RuntimeError("Hiçbir model cevap vermedi")
+    modeller = [girdi.model] if girdi.model else MODELLER
+    mesajlar = await yedekli_sor([arac], KURALLAR, girdi.soru, girdi.sure, modeller)
 
     getirilenler = [m.text for m in mesajlar if isinstance(m, ToolMessage)]
     if not getirilenler:

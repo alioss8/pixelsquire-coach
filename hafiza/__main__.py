@@ -1,12 +1,11 @@
 """python -m hafiza "deneyim yüzünden nereden red yedim?" """
 import argparse
-import os
 
 from dotenv import load_dotenv
-from google import genai
 
 from hafiza.arama import (
     en_yakinlar,
+    gemini_ac,
     kelimeyle_ara,
     not_metni,
     soru_metni,
@@ -22,7 +21,7 @@ def main():
     girdi = secenekler.parse_args()
 
     load_dotenv()
-    client = genai.Client(api_key=os.environ["GOOGLE_API_KEY"])
+    client = gemini_ac()
 
     print("🔤 Kelimeyle arama:")
     bulunan = kelimeyle_ara(girdi.soru, NOTLAR)

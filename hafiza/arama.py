@@ -1,5 +1,6 @@
 """Anlama göre arama: metni sayı listesine (vektöre) çevir, birbirine en yakın olanları bul."""
 import math
+import os
 import re
 
 from google import genai
@@ -7,6 +8,17 @@ from google.genai import types
 
 MODEL = "gemini-embedding-2"
 BOYUT = 768  # model 3072'ye kadar veriyor, birkaç yüz not için 768 yeter ve daha hafif
+
+SURE_MS = 10_000  # Google 10 saniyeden kısa süreyi kabul etmiyor
+
+
+def gemini_ac() -> genai.Client:
+    # Burada yedek modele GEÇMİYORUZ: her modelin sayıları kendine göre, iki modelin vektörü karşılaştırılamaz.
+    # Onun yerine süresinde cevap gelmezse aynı modeli bir kez daha deniyoruz.
+    return genai.Client(
+        api_key=os.environ["GOOGLE_API_KEY"],
+        http_options=types.HttpOptions(timeout=SURE_MS, retry_options=types.HttpRetryOptions(attempts=2)),
+    )
 
 
 def vektorlere_cevir(client: genai.Client, metinler: list[str]) -> list[list[float]]:
