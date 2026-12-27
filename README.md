@@ -93,6 +93,14 @@ First step of RAG: finds notes by meaning instead of shared words, and prints a 
 to it for comparison. It only uses made-up notes. Real notes contain names and salary expectations, and
 Google's terms say not to send personal information to the free Gemini tier.
 
+```bash
+python -m hafiza.olcum
+```
+
+Meaning search always returns its closest notes, even when none of them holds the answer, and a coach
+that trusts them can make things up. This runs 8 questions with an answer in the notes and 8 without,
+then shows what each score threshold would keep and what it would let through.
+
 ## Roadmap
 
 - [ ] Interactive chat loop instead of a single question
