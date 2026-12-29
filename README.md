@@ -1,21 +1,23 @@
 # PixelSquire Coach 🛡️
 
-An AI coaching agent that reviews my week. It connects to my own habit-tracking app
-([PixelSquire](https://pixelsquire-gamma.vercel.app)) through an **MCP server**, reads my goals and
-check-ins, and gives an honest weekly review: what's going well, what's lagging, and what to do tomorrow.
+**English** · [Türkçe](README.tr.md)
 
-Built with **Python, LangGraph, Gemini and the Model Context Protocol (MCP)**. The coach answers in Turkish; the sample below is translated.
+An AI agent that reviews my week. It reads my goals from my own app, [PixelSquire](https://github.com/alioss8/pixelsquire), through an MCP server and tells me what went well, what slipped and what to do next. **I measure its answers with plain code**: a check looks for wrong numbers and skipped goals, because a confident answer with a wrong number is worse than no answer.
 
+Built with **Python, LangGraph, Gemini and the Model Context Protocol (MCP)**.
+
+![The check passes a correct answer and catches a wrong number and a skipped goal](docs/images/kontrol.png)
+
+The second answer sounds fine and 6/7 really is in the data, but it belongs to another goal. It also leaves out a goal that is behind. Both are caught without calling a model.
+
+**Try it in 10 seconds**, with no API key and nothing to install:
+
+```bash
+git clone https://github.com/alioss8/pixelsquire-coach && cd pixelsquire-coach
+python -m degerlendirme.ornek
 ```
-🔧 Tool called: get_weekly_history
 
-🤖 Coach:
-Career block 6/7, Vagabond reading 6/7 and workouts 5/7 — strong momentum this week.
-
-Lagging: English practice 1/7, and job applications are at 3 of 15 units.
-
-Tomorrow: do the full 15 + 15 minutes of English and hit all 3 applications.
-```
+<sub>The coach works in Turkish, so the output is Turkish too. The answers in the picture were written by hand for the demo; the check is the same code used on the real model.</sub>
 
 ## How it works
 
@@ -73,6 +75,14 @@ python ajan.py
 ```
 
 ## Evaluate it
+
+See the checks work on two ready-made answers (no keys, no installs):
+
+```bash
+python -m degerlendirme.ornek
+```
+
+Test the real model:
 
 ```bash
 python -m degerlendirme --tekrar 5
